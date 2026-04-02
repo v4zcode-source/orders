@@ -23,6 +23,28 @@ app.use('/api/menu', require('./routes/menu'));
 app.use('/api/orders', require('./routes/orders'));
 app.use('/api/tables', require('./routes/tables'));
 
+// One-time seed route (remove after use)
+app.get('/api/seed', async (req, res) => {
+  const bcrypt = require('bcryptjs');
+  const User = require('./models/User');
+  try {
+    const users = [
+      { username: 'admin', password: 'admin1234', role: 'admin' },
+      { username: 'kitchen', password: 'kitchen1234', role: 'kitchen' },
+    ];
+    for (const u of users) {
+      const exists = await User.findOne({ username: u.username });
+      if (!exists) {
+        const hashed = await bcrypt.hash(u.password, 10);
+        await User.create({ ...u, password: hashed });
+      }
+    }
+    res.json({ message: 'Seed complete' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 // Socket.io
 require('./socket/socketHandler')(io);
 
